@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1726">
+<title>경도 시계</title>
+<!-- meta:v2 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="정필 수심명">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="경도 시계">
+<meta property="og:description" content="Engine 6 부록 — 시각 차이로 경도 구하기, 시계 오차가 만드는 위치 오차(km), 해리슨의 H1~H4">
+<meta property="og:url" content="https://woojuntaek-lgtm.github.io/longitude-clock/">
+<meta name="twitter:card" content="summary">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="경도 시계">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1726'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%235ec4c0' font-family='sans-serif' font-weight='700'%3E%EA%B2%BD%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Engine 6 부록 — 시각 차이로 경도 구하기, 시계 오차가 만드는 위치 오차(km), 해리슨의 H1~H4">
+<style>:root{--bg:#0d1726;--card:#142236;--card2:#1b2d47;--fg:#ecf4fb;--mut:#9fb4c8;--line:#28405e;--am:#5ec4c0;--ok:#5fcf8f;--bad:#ff7a6a;--sky:#8fc3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.6}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:22px;margin:8px 0 2px}.sub{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button{background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:12px;padding:9px 2px;font-size:13px;font-weight:700}
+.tabs button.on{background:var(--am);color:#06201f;border-color:var(--am)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{font-size:17px;margin:0 0 6px}.card p{margin:6px 0;font-size:14.5px}
+.mut{color:var(--mut);font-size:13px}
+.btn{display:inline-block;background:var(--am);color:#06201f;border:0;border-radius:12px;padding:10px 15px;font-size:15px;font-weight:800;margin:4px 4px 4px 0}
+.btn.ghost{background:var(--card2);color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+canvas{width:100%;display:block;border-radius:12px;background:#0a1320;touch-action:manipulation}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:var(--am)}
+input[type=number],select{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:15px;max-width:100%}
+.res{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14.5px}
+.tl{border-left:2px solid var(--am);margin:8px 0 0 6px;padding-left:14px}.tl div{margin:0 0 10px;font-size:14px}.tl b{color:var(--am)}
+label.ck{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border-radius:12px;padding:10px;margin:6px 0;font-size:14.5px}
+label.ck input{width:20px;height:20px;margin-top:3px;accent-color:var(--am);flex:none}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14.5px}
+.opt.ok{border-color:var(--ok);background:rgba(95,207,143,.15)}.opt.no{border-color:var(--bad);background:rgba(255,122,106,.12)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.note{font-size:12.5px;color:var(--mut);border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}
+.big{font-size:26px;font-weight:800}
+.foot{text-align:center;font-size:12px;color:#8a8a8a;margin:18px 0 calc(24px + env(safe-area-inset-bottom))}.foot a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>경도 시계</h1>
+<p class="sub">Engine 6 해리슨과 경도 부록 · 정필 수심명</p>
+<div class="tabs"><button class="on" data-t="t1">① 경도 계산</button><button data-t="t2">② 시계 오차</button><button data-t="t3">③ H1~H4</button></div>
+<section id="t1"><div class="card"><h2>정오와 항구 시계의 차이</h2><p>배 위에서 해가 가장 높이 뜬 순간(정오), 출발 항구 시각을 가리키는 시계는 몇 시였나요?</p>
+<div class="row"><input type="number" id="hh" min="0" max="23" value="15" style="width:70px">시 <input type="number" id="mm" min="0" max="59" value="20" style="width:70px">분</div>
+<div class="res" id="lr"></div><canvas id="gc" width="520" height="160"></canvas></div></section><section id="t2" hidden><div class="card"><h2>몇 초 틀리면 몇 km?</h2><p>항해 동안 쌓인 시계 오차 <b id="ev"></b></p><input type="range" id="e" min="0" max="600" value="5">
+<p>위도 <b id="la"></b></p><input type="range" id="lat" min="0" max="60" value="18">
+<div class="res" id="er"></div><p class="note">1714년 경도법: 반 도(0.5°) 안에 맞히면 상금 2만 파운드. 지구는 1초에 경도 15각초를 돕니다.</p></div></section><section id="t3" hidden><div class="card"><div class="tl"><div><b>1707년</b> · 실리 제도 앞바다 해군 참사, 위치를 잘못 앎.</div><div><b>1714년</b> · 경도법, 상금 2만 파운드.</div><div><b>1735년</b> · 해리슨 첫 해상 시계 H1.</div><div><b>1759년</b> · 지름 13cm 남짓 회중시계 H4.</div><div><b>1761년</b> · 아들 윌리엄, 자메이카 항해 81일, 몇 초만 틀림.</div><div><b>1773년</b> · 의회가 8,750파운드 지급, 받은 돈 모두 약 2만3천 파운드.</div></div></div><div id="qz"></div></section>
+<p class="note">배움을 돕는 무료 앱입니다. 그림은 원리를 보여 주는 개념도이며, 수치는 공개된 기록과 자료로 확인한 값입니다.</p>
+<div class="foot">정필 수심명 · <a href="https://blog.naver.com/omyman" target="_blank" rel="noopener">블로그</a> · 성찰과 배움을 돕는 무료 앱</div>
+</div>
+<script>
+(function(){"use strict";
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var touched=false;document.addEventListener("pointerdown",function(){touched=true},{once:true});
+function buzz(ms){try{if(touched&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+$$("canvas").forEach(function(cv){cv.dataset.h=(cv.height/cv.width).toFixed(4)});
+function fit(cv){if(typeof cv==="string")cv=$(cv);var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(10,r.width);cv.width=Math.round(w*d);cv.height=Math.round(w*cv.dataset.h*d);var c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);return{c:c,w:w,h:w*cv.dataset.h}}
+function rr(c,x,y,w,h,r){r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+var CUR="t1",DRAW={};
+$$(".tabs button").forEach(function(b){b.addEventListener("click",function(){$$(".tabs button").forEach(function(x){x.classList.toggle("on",x===b)});$$("section").forEach(function(s){s.hidden=s.id!==b.dataset.t});CUR=b.dataset.t;if(DRAW[CUR])DRAW[CUR]();window.scrollTo(0,0)})});
+window.addEventListener("resize",function(){if(DRAW[CUR])DRAW[CUR]()});
+function quiz(box,items){var el=$(box);items.forEach(function(q,qi){var d=document.createElement("div");d.className="card";d.innerHTML="<p><b>Q"+(qi+1)+". "+q.q+"</b></p>";q.o.forEach(function(o,i){var b=document.createElement("button");b.className="opt";b.textContent=o;b.addEventListener("click",function(){d.querySelectorAll(".opt").forEach(function(x,j){x.disabled=true;if(j===q.a)x.classList.add("ok")});if(i!==q.a)b.classList.add("no");buzz(i===q.a?20:60);var e=document.createElement("p");e.className="mut";e.innerHTML=(i===q.a?"정답! ":"아쉬워요. ")+q.e;d.appendChild(e)});d.appendChild(b)});el.appendChild(d)})}
+
+
+function dl(){var hh=+$("#hh").value||0,mm=+$("#mm").value||0,diff=(hh+mm/60)-12,lon=diff*15;
+ $("#lr").innerHTML="시각 차이 "+(diff>=0?"+":"")+diff.toFixed(2)+"시간 → 경도 <b>"+Math.abs(lon).toFixed(1)+"° "+(lon>0?"서쪽":lon<0?"동쪽":"")+"</b><br><span class='mut'>항구 시계가 더 늦은 시각이면 배는 서쪽에 있습니다(해가 늦게 뜸). 1시간 = 15°.</span>";
+ var F=fit("#gc"),c=F.c,w=F.w,h=F.h;c.clearRect(0,0,w,h);c.strokeStyle="#28405e";for(var i=-180;i<=180;i+=30){var x=w/2+i/180*(w/2-10);c.beginPath();c.moveTo(x,20);c.lineTo(x,h-20);c.stroke()}
+ c.fillStyle="#5ec4c0";c.beginPath();c.arc(w/2,h/2,6,0,7);c.fill();var bx=w/2-lon/180*(w/2-10);c.fillStyle="#f2b45c";c.beginPath();c.arc(bx,h/2,8,0,7);c.fill();c.fillStyle="#9fb4c8";c.font="12px sans-serif";c.textAlign="center";c.fillText("항구",w/2,h/2+24);c.fillText("배",bx,h/2-14)}
+["#hh","#mm"].forEach(function(s){$(s).oninput=dl});DRAW.t1=dl;
+function de(){var e=+$("#e").value,lat=+$("#lat").value,deg=e/240,km=deg*111.32*Math.cos(lat*Math.PI/180);$("#ev").textContent=e+"초";$("#la").textContent=lat+"°";
+ $("#er").innerHTML="경도 오차 "+deg.toFixed(3)+"° ≈ <b>"+km.toFixed(1)+" km</b> "+(deg<=.5?"<span style='color:#5fcf8f'>· 상금 기준(0.5°) 안</span>":"<span style='color:#ff7a6a'>· 상금 기준 밖</span>")+"<br><span class='mut'>0.5°는 2분(120초) 오차. H4는 81일 항해에서 몇 초만 틀렸다고 전해집니다.</span>"}
+$("#e").oninput=de;$("#lat").oninput=de;DRAW.t2=de;
+quiz("#qz",[{q:"시각 차이 1시간은 경도 몇 도?",o:["1°","15°","24°"],a:1,e:"360°를 24시간에 도니 1시간에 15°."},{q:"해리슨은 어떤 사람이었나요?",o:["왕립 천문학자","시계를 독학한 시골 목수","해군 제독"],a:1,e:"경도법이 생길 때 스물한 살이었고 평생을 이 문제에 바쳤습니다."}]);
+
+if(DRAW.t1)DRAW.t1();
+})();
+</script>
+</body>
+</html>
